@@ -17,12 +17,14 @@ import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private ProgressSync progress;
     private ValueCallback<Uri[]> chooser;
     private String pendingExport;
     private static final int PICK = 42, SAVE = 43;
 
     @Override public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
+        progress=new ProgressSync(this); progress.schedule();
         applyTheme(false);
 
         web = new WebView(this);
@@ -67,7 +69,16 @@ public class MainActivity extends Activity {
         if (!dark && android.os.Build.VERSION.SDK_INT >= 26) flags |= android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         getWindow().getDecorView().setSystemUiVisibility(flags);
     }
+    @Override protected void onResume(){super.onResume();if(progress!=null)progress.maybe();}
     private class Bridge {
+        @JavascriptInterface public String syncStatus(){return progress.status();}
+        @JavascriptInterface public String syncJournal(){return progress.journal();}
+        @JavascriptInterface public String syncWriteJournal(String json){return progress.putJournal(json);}
+        @JavascriptInterface public void syncConnect(String repo,String token){progress.connect(repo,token);}
+        @JavascriptInterface public void syncLogout(){progress.logout();}
+        @JavascriptInterface public void syncAuto(boolean auto){progress.setAuto(auto);}
+        @JavascriptInterface public void syncNow(){progress.sync(null);}
+        @JavascriptInterface public void syncMaybe(){progress.maybe();}
         @JavascriptInterface public void setDark(boolean dark) { runOnUiThread(() -> applyTheme(dark)); }
         @JavascriptInterface public void exportJson(String fileName, String json) {
             runOnUiThread(() -> {
@@ -107,4 +118,5 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 }
+
 
