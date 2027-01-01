@@ -1,10 +1,10 @@
-# 知习 · Android 离线复习 v1.0.0
+# 知习 · Android 离线复习 v1.1.0
 
-适用 Android 6.0（API 23）及以上。内置 787 道题与复习资料：马原 67、新闻学概论 260、中外新闻传播史 260、新闻采访与写作 200。支持复习资料、答题练习、错题本、收藏、深色模式和本地备份。无需服务器，无网络权限。
+适用 Android 6.0（API 23）及以上。内置 787 道题与复习资料：马原 67、新闻学概论 260、中外新闻传播史 260、新闻采访与写作 200。支持复习资料、答题练习、错题本、收藏、深色模式和本地备份。无需服务器，无网络权限。v1.1.0 新增原创玻璃风界面、悬浮导航、学习进度环和深色玻璃主题；沿用 v1.0.0 签名和本地数据。
 
 ## 安装
 
-在本私有仓库中下载 [zhixi-review-v1.0.0.apk](releases/zhixi-review-v1.0.0.apk)，转到安卓手机安装。安装包已签名并通过签名验证及核心逻辑测试，尚未进行手机实机测试。
+在本私有仓库中下载 [zhixi-review-v1.1.0.apk](releases/zhixi-review-v1.1.0.apk)，转到安卓手机安装。安装包已签名并通过签名验证及核心逻辑测试，尚未进行手机实机测试。
 
 ## 目录
 
@@ -25,7 +25,7 @@ JAR="$ANDROID_HOME/platforms/android-35/android.jar"
 mkdir -p build/{gen,classes,dex}
 "$BT/aapt" package -f -m -J build/gen -M AndroidManifest.xml -S res -I "$JAR"
 javac -encoding UTF-8 -source 8 -target 8 -classpath "$JAR" -d build/classes $(find src build/gen -name '*.java')
-"$BT/d8" --lib "$JAR" --min-api 23 --output build/dex build/classes
+"$BT/d8" --lib "$JAR" --min-api 23 --output build/dex $(find build/classes -name '*.class')
 "$BT/aapt" package -f -M AndroidManifest.xml -S res -A assets -I "$JAR" -F build/unsigned.apk
 (cd build/dex && "$BT/aapt" add ../unsigned.apk classes.dex)
 "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk

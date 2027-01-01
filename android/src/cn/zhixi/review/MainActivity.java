@@ -23,8 +23,8 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
-        getWindow().setStatusBarColor(0xff2659ca);
-        getWindow().setNavigationBarColor(0xfff3f5fa);
+        applyTheme(false);
+
         web = new WebView(this);
         setContentView(web);
         WebSettings settings = web.getSettings();
@@ -59,7 +59,16 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "AndroidOffline");
         web.loadUrl("file:///android_asset/index.html");
     }
+    private void applyTheme(boolean dark) {
+        getWindow().setStatusBarColor(dark ? 0xff23334b : 0xffe2eaf9);
+        getWindow().setNavigationBarColor(dark ? 0xff172130 : 0xffe7ecf7);
+        int flags = 0;
+        if (!dark && android.os.Build.VERSION.SDK_INT >= 23) flags |= android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (!dark && android.os.Build.VERSION.SDK_INT >= 26) flags |= android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+    }
     private class Bridge {
+        @JavascriptInterface public void setDark(boolean dark) { runOnUiThread(() -> applyTheme(dark)); }
         @JavascriptInterface public void exportJson(String fileName, String json) {
             runOnUiThread(() -> {
                 pendingExport = json;
@@ -98,3 +107,4 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 }
+
