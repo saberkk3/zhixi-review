@@ -1,0 +1,23 @@
+name: Publish signed Android v1.3.1
+on:
+  push:
+    branches: [android]
+    paths: ['.github/workflows/publish-v1.3.1.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'saberkk3/zhixi-review' && github.ref == 'refs/heads/android'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify signed APK
+        run: |
+          cat android/release-payload/v1.3.1/part-*.b64 | base64 --decode > zhixi-review-v1.3.1.apk
+          echo '0200a09d09f6f8acd39e45f653d50452c82b2c84b84b10475ab71e6e3accec9c  zhixi-review-v1.3.1.apk' | sha256sum --check
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.3.1 zhixi-review-v1.3.1.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title '知习 v1.3.1 · 简洁界面' --notes '精简首页、设置、资料和题库页面文案；折叠连接帮助及资料来源。787 道题、平板适配、学习进度及同步功能不变。沿用原签名。' --latest
