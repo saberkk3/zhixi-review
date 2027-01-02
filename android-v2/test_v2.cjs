@@ -20,7 +20,7 @@ legacy.sessions={news:{mode:'sequential',ids:[two,one,list.at(-1).id],idx:2,answ
 oldStore['zhixi-android-v1']=JSON.stringify(legacy);
 for(let i=0;i<2;i++){
  const d=device(oldStore);
- assert.equal(d.run('db.subjects.flatMap(x=>x.questions).length'),451);
+ assert.equal(d.run('db.subjects.flatMap(x=>x.questions).length'),596);
  assert(d.run('db.subjects.every(s=>new Set(s.questions.map(canonical)).size===s.questions.length)'));
  assert.equal(d.run('current().id'),list.at(-1).id);
  assert.equal(d.run('session.ids.length'),2);
@@ -29,4 +29,25 @@ for(let i=0;i<2;i++){
  assert(d.run('db.favorites["'+one+'"]'));
  assert.equal(d.run('let sample={id:"test",questions:[{type:"S",stem:"新闻",id:"s"},{type:"D",stem:"新闻",id:"d"},{type:"S",stem:" 新 闻",id:"s2"}]};dedupeBank(sample);sample.questions.length'),2);
 }
-console.log('PASS: 451 unique, cross-type preserved, merge and restart twice');
+console.log('PASS: 596 unique, cross-type preserved, merge and restart twice');
+
+const fresh=device();
+fresh.run("switchSubject('news')");
+assert.equal(fresh.run("new Set(qs().filter(q=>q.type==='Q').map(q=>q.topic)).size"),108);
+assert.equal(fresh.run("new Set(qs().filter(q=>q.stars>=4&&objective(q)).map(q=>q.topic)).size"),59);
+assert(fresh.run("qs().every(q=>q.stars&&q.answer&&q.explanation&&(!objective(q)||[...q.answer].every(l=>q.options[l.charCodeAt(0)-65])))"));
+fresh.run("begin('priority')");assert(fresh.run("session.ids.length>=118"));
+fresh.run("switchSubject('writing')");assert.equal(fresh.run("qs().filter(q=>q.type==='W').length"),10);
+assert.equal(fresh.run("qs().filter(q=>q.type==='Q').length"),23);
+console.log('PASS 108 topics, 59 priority, 10 writing, 23 short answers');
+const previous=src.replace(/function v2Init\(\)\{upgrade203\(\);/,'function v2Init(){');
+const before=device.toString().replace('vm.runInContext(src,ctx)','vm.runInContext(previous,ctx)');
+const priorDevice=eval('('+before+')')();
+assert.equal(priorDevice.run('db.subjects.flatMap(s=>s.questions).length'),451);
+priorDevice.run("switchSubject('writing');begin('sequential');mark(current(),false);syncFavorite('writing-02-W-1',true);save()");
+const updated=device(priorDevice.store);
+assert.equal(updated.run("db.subjects.flatMap(s=>s.questions).length"),596);
+assert(updated.run("db.archivedWriting203['writing-02-W-1']&&db.favorites['writing-02-W-1']&&rec(current()).wrong"));
+updated.run("switchSubject('news');for(let i=0;i<10;i++){startExam();if(session.ids.length!==26||session.ids.some(id=>qs().find(q=>q.id===id).uncertain))throw Error('exam')}");
+console.log('PASS simulated 2.0.2 migration, archived favorites, exam exclusions');
+

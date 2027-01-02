@@ -79,7 +79,7 @@ public class MainActivity extends Activity {
                     java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
                     byte[] buf = new byte[4096]; int n; while ((n=in.read(buf))!=-1) { out.write(buf,0,n); if(out.size()>500000) throw new Exception("response too large"); }
                     String tag=new org.json.JSONObject(out.toString("UTF-8")).optString("tag_name","未知");
-                    message="当前版本：2.0.2\nGitHub 最新 Release："+tag+"\n可打开发布页核对并下载。";
+                    message="当前版本：2.0.3\nGitHub 最新 Release："+tag+"\n可打开发布页核对并下载。";
                 } finally { c.disconnect(); }
             } catch(Exception e) { message="暂时无法读取最新版本。可打开 GitHub 发布页手动检查。"; }
             final String msg=message;

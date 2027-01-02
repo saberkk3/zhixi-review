@@ -1,0 +1,27 @@
+name: Verify and publish Zhixi 2.0.3
+on:
+  push:
+    branches: [v2.0-preview]
+    paths: ['.github/workflows/zhixi-203.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          echo '20291865bbb8f86fa51cad79bb4f86e5bdbbf23d56472b47e0a630bcb078d314  android-v2/zhixi-v2.0.3.apk' | sha256sum -c -
+          unzip -oq android-v2/zhixi-v2.0.3.apk 'assets/*' -d android-v2
+          node android-v2/test_v2.cjs
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.0.3 android-v2/zhixi-v2.0.3.apk --target "$GITHUB_SHA" --title '知习 v2.0.3 · 新闻学与采写专项' --notes-file android-v2/README.md
+          gh release download v2.0.3 -p zhixi-v2.0.3.apk
+          echo '20291865bbb8f86fa51cad79bb4f86e5bdbbf23d56472b47e0a630bcb078d314  zhixi-v2.0.3.apk' | sha256sum -c -
