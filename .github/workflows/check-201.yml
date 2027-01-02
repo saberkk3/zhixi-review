@@ -1,0 +1,41 @@
+name: Verify Zhixi 2.0.1 download and layouts
+on:
+  push:
+    branches: [v2.0-preview]
+    paths: ['.github/workflows/check-201.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check release and test bundled WebView assets in Chrome
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.0.1 -R saberkk3/zhixi-review -p zhixi-v2.0.1.apk
+          echo '3b79c225ba2ffd086d75e97306c00178e3472ae16df2cab15bddff447e937947  zhixi-v2.0.1.apk' | sha256sum -c -
+          unzip -q zhixi-v2.0.1.apk 'assets/*'
+          cat > probe.html <<'HTML'
+          <!doctype html><body><script>
+          let count=0;
+          for(let [width,height] of [[390,844],[844,390],[768,1024],[1024,768]]){
+            let f=document.createElement('iframe'); f.width=width; f.height=height;f.src='assets/index.html';
+            f.onload=()=>{
+              let w=f.contentWindow, d=f.contentDocument;
+              for(let v of ['home','practice','materials','settings']){
+                w.eval(v==='practice'?'begin("sequential")':'go("'+v+'")');
+                let overflow=d.documentElement.scrollWidth-width;
+                let msg=[width,height,v,overflow,d.querySelector('h1').textContent].join(' ');
+                document.body.appendChild(document.createElement('pre')).textContent=msg;
+                if(overflow<=1&&d.querySelector('h1').textContent)count++;
+              }
+              if(count===16)document.title='PASS16';
+            };document.body.appendChild(f)
+          }</script>
+          HTML
+          python3 -m http.server 8777 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 1
+          google-chrome --headless --disable-gpu --virtual-time-budget=2500 --dump-dom http://127.0.0.1:8777/probe.html > result.html
+          grep -o '<pre>[^<]*</pre>' result.html
+          grep -q '<title>PASS16</title>' result.html
