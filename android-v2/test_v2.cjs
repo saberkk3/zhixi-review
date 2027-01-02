@@ -40,7 +40,7 @@ fresh.run("begin('priority')");assert(fresh.run("session.ids.length>=118"));
 fresh.run("switchSubject('writing')");assert.equal(fresh.run("qs().filter(q=>q.type==='W').length"),10);
 assert.equal(fresh.run("qs().filter(q=>q.type==='Q').length"),23);
 console.log('PASS 108 topics, 59 priority, 10 writing, 23 short answers');
-const previous=src.replace(/function v2Init\(\)\{upgrade203\(\);/,'function v2Init(){');
+const previous=src.replace(/function v2Init\(\)\{upgrade203\(\);upgrade204\(\);/,'function v2Init(){');
 const before=device.toString().replace('vm.runInContext(src,ctx)','vm.runInContext(previous,ctx)');
 const priorDevice=eval('('+before+')')();
 assert.equal(priorDevice.run('db.subjects.flatMap(s=>s.questions).length'),451);
@@ -51,3 +51,22 @@ assert(updated.run("db.archivedWriting203['writing-02-W-1']&&db.favorites['writi
 updated.run("switchSubject('news');for(let i=0;i<10;i++){startExam();if(session.ids.length!==26||session.ids.some(id=>qs().find(q=>q.id===id).uncertain))throw Error('exam')}");
 console.log('PASS simulated 2.0.2 migration, archived favorites, exam exclusions');
 
+
+const reviewed=device();
+const library=JSON.parse(reviewed.run('JSON.stringify(MATERIALS)'));
+assert.equal(library.news.sections.length,13);assert.equal(library.writing.sections.length,24);
+assert.equal(library.news.sections.flatMap(x=>x.body.split('\n')).filter(x=>x.includes('★')).length,108);
+assert(!JSON.stringify(library).match(/电话便高低声|教材正文核对版 ·|朴素（亦译|第一次世界大战后废除/));
+const find204=id=>reviewed.run('db.subjects.flatMap(s=>s.questions).find(q=>q.id==='+JSON.stringify(id)+')');
+assert(!find204('n203-Q-35').uncertain);assert(find204('n203-Q-45').answer.includes('调研引导'));
+assert(find204('writing-01-D-2').answer.includes('四个主要因素'));assert(!find204('writing-10-Q-2').answer.includes('重要性、显著性'));
+reviewed.run("let custom=db.subjects.flatMap(s=>s.questions).find(q=>q.id==='n203-Q-35');Object.assign(custom,corrections204[custom.id].old);custom.answer='个人笔记';save()");
+assert.equal(device(reviewed.store).run("db.subjects.flatMap(s=>s.questions).find(q=>q.id==='n203-Q-35').answer"),'个人笔记');
+console.log('PASS 204 textbook corrections, topics and custom notes');
+const older203=src.replace('upgrade203();upgrade204();','upgrade203();');
+const dev203=eval('('+device.toString().replace('vm.runInContext(src,ctx)','vm.runInContext(older203,ctx)')+')')();
+dev203.run("switchSubject('writing');begin('sequential');mark(current(),false);save()");
+const dev204=device(dev203.store);
+assert(dev204.run("rec(current()).wrong && qs().find(q=>q.id==='writing-10-Q-2').answer.includes('四个主要因素')"));
+assert(dev204.run("db.subjects.find(s=>s.id==='news').questions.filter(q=>q.uncertain).length===10"));
+console.log('PASS simulated 2.0.3 to 2.0.4 with active wrong question');

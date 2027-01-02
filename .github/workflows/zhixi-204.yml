@@ -1,0 +1,27 @@
+name: Verify and publish Zhixi 2.0.4
+on:
+  push:
+    branches: [v2.0-preview]
+    paths: ['.github/workflows/zhixi-204.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          echo '2ce8a19db7eb80fe4e3350d0de2b68a01145ef403de235efeaa97aba8635e7bc  android-v2/zhixi-v2.0.4.apk' | sha256sum -c -
+          unzip -oq android-v2/zhixi-v2.0.4.apk 'assets/*' -d android-v2
+          node android-v2/test_v2.cjs
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.0.4 android-v2/zhixi-v2.0.4.apk --target "$GITHUB_SHA" --title '知习 v2.0.4 · 复习资料核对' --notes-file android-v2/README.md
+          gh release download v2.0.4 -p zhixi-v2.0.4.apk
+          echo '2ce8a19db7eb80fe4e3350d0de2b68a01145ef403de235efeaa97aba8635e7bc  zhixi-v2.0.4.apk' | sha256sum -c -
