@@ -1,0 +1,21 @@
+name: Publish signed Zhixi 2.0.1
+on:
+  push:
+    branches: [v2.0-preview]
+    paths: ['.github/workflows/zhixi-201.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a249755848c84316cd8c3591ce8dd2dabfa96c11
+          persist-credentials: false
+      - name: Verify signed artifact and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo '3b79c225ba2ffd086d75e97306c00178e3472ae16df2cab15bddff447e937947  android-v2/zhixi-v2.0.1.apk' | sha256sum -c -
+          gh release create v2.0.1 android-v2/zhixi-v2.0.1.apk --target a249755848c84316cd8c3591ce8dd2dabfa96c11 --title '知习 v2.0.1' --notes-file android-v2/README.md
