@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const files=['bank','news','history','writing','materials','sync','v2','app'];const src=files.map(f=>fs.readFileSync('zhixi-android-v2/assets/'+f+'.js','utf8')).join('\n');
+const files=['bank','news','history','writing','materials','sync','v2','app'];const src=files.map(f=>fs.readFileSync('android-v2/assets/'+f+'.js','utf8')).join('\n');
 function device(store={}){let elements={},doc={querySelector(s){return elements[s]||={innerHTML:'',textContent:'',hidden:false,value:'90'}},querySelectorAll(){return []},body:{classList:{toggle(){}}},addEventListener(){}},ctx=vm.createContext({document:doc,localStorage:{getItem(k){return store[k]},setItem(k,v){store[k]=v}},structuredClone,console,setInterval(){},setTimeout(){},clearTimeout(){},window:{scrollTo(){}},Date,Math});vm.runInContext(src,ctx);return {store,run:s=>vm.runInContext(s,ctx),ctx,elements}}
 const a=device(),b=device();console.log(a.run('JSON.stringify(db.subjects.map(s=>({id:s.id,questions:s.questions.length,available:s.questions.reduce((a,q)=>(a[q.type]=(a[q.type]||0)+(!q.uncertain&&(objective(q)?gradable(q):q.answer&&!q.stem.includes("材料未拍全"))?1:0),a),{})})))'));
 a.run("begin('sequential');state(current()).selected=['A'];session.idx=2;state(current()).text='测试';render()");let qid=a.run('current().id');const c=device(a.store);assert.equal(c.run('session.idx'),2);assert.equal(c.run('current().id'),qid);assert.equal(c.run('state(current()).text'),'测试');assert.equal(c.run('session.answers[session.ids[0]].selected[0]'),'A');
@@ -8,4 +8,25 @@ b.run("begin('sequential');mark(current(),true);syncFavorite(current().id,true)"
 a.run('let duplicate={...qs()[0],id:"test-duplicate"};let n=qs().length;qs().push(duplicate);dedupeBank(subject());if(qs().length!==n)throw Error("dedupe")');
 for(const id of ['marx','news','history','writing']){a.run('switchSubject("'+id+'");begin("exam");startExam()');console.log(id,a.run('session?.ids?.length||0'),a.run('session?.points?Object.values(session.points).reduce((a,b)=>a+b,0):0'));assert.equal(a.run('Object.values(templates[subject().id]).reduce((a,[n,p])=>a+n*p,0)'),100);if(a.run('session?.ids?.length')){assert.equal(a.run('Object.values(session.points).reduce((a,b)=>a+b,0)'),100);a.run('finishExam()');let num=a.run('Object.keys(db.syncJournal.events).length');a.run('finishExam()');assert.equal(a.run('Object.keys(db.syncJournal.events).length'),num)}}
 a.run("go('materials')");assert(a.elements['#main'].innerHTML.includes('reader-layout'));a.run("go('settings')");assert(a.elements['#main'].innerHTML.includes('syncBox'));console.log('PASS: persistence, three-correct wrong removal, duplicate sync, dedupe, template arithmetic, responsive DOM');
-
+const oldStore={};
+let legacy=JSON.parse(a.run('JSON.stringify(initial)'));
+legacy.active='news';let list=legacy.subjects[1].questions;
+let pair=Object.values(Object.groupBy(list,q=>q.type+q.stem)).find(g=>g.length>1);
+let [one,two]=pair.map(q=>q.id);
+legacy.records[one]={attempts:2,correct:1,wrong:true,streak:0,due:0};
+legacy.records[two]={attempts:3,correct:2,wrong:false,streak:1,due:1};
+legacy.favorites[two]=true;
+legacy.sessions={news:{mode:'sequential',ids:[two,one,list.at(-1).id],idx:2,answers:{},subject:'news'}};
+oldStore['zhixi-android-v1']=JSON.stringify(legacy);
+for(let i=0;i<2;i++){
+ const d=device(oldStore);
+ assert.equal(d.run('db.subjects.flatMap(x=>x.questions).length'),451);
+ assert(d.run('db.subjects.every(s=>new Set(s.questions.map(canonical)).size===s.questions.length)'));
+ assert.equal(d.run('current().id'),list.at(-1).id);
+ assert.equal(d.run('session.ids.length'),2);
+ assert.equal(d.run('db.records["'+one+'"].attempts'),5);
+ assert.equal(d.run('db.records["'+one+'"].correct'),3);
+ assert(d.run('db.favorites["'+one+'"]'));
+ assert.equal(d.run('let sample={id:"test",questions:[{type:"S",stem:"新闻",id:"s"},{type:"D",stem:"新闻",id:"d"},{type:"S",stem:" 新 闻",id:"s2"}]};dedupeBank(sample);sample.questions.length'),2);
+}
+console.log('PASS: 451 unique, cross-type preserved, merge and restart twice');

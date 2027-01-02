@@ -1,0 +1,27 @@
+name: Test and publish Zhixi 2.0.2
+on:
+  push:
+    branches: [v2.0-preview]
+    paths: ['.github/workflows/zhixi-202.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          node android-v2/test_v2.cjs
+          echo '3bca8c704c974d051279cd33f21adad336b792cff676329dd68591783bea1f0e  android-v2/zhixi-v2.0.2.apk' | sha256sum -c -
+          unzip -p android-v2/zhixi-v2.0.2.apk assets/v2.js | cmp - android-v2/assets/v2.js
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.0.2 android-v2/zhixi-v2.0.2.apk --target "$GITHUB_SHA" --title '知习 v2.0.2 · 同题型去重' --notes-file android-v2/README.md
+          gh release download v2.0.2 -p zhixi-v2.0.2.apk
+          echo '3bca8c704c974d051279cd33f21adad336b792cff676329dd68591783bea1f0e  zhixi-v2.0.2.apk' | sha256sum -c -
